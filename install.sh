@@ -180,8 +180,8 @@ install_service () {
     rm -rf $HOME/domains/${USERNAME}.${CURRENT_DOMAIN} > /dev/null 2>&1
     devil www add ${USERNAME}.${CURRENT_DOMAIN} nodejs /usr/local/bin/node24 > /dev/null 2>&1
     [ -d "$WORKDIR" ] || mkdir -p "$WORKDIR"
-    $COMMAND "${WORKDIR}/app.js" "https://raw.githubusercontent.com/wuhaoxiana/sbx-native/serv00/ct8/app.js" > /dev/null 2>&1
-    $COMMAND "${WORKDIR}/public/index.html" "https://raw.githubusercontent.com/wuhaoxiana/sbx-native/serv00/ct8/index.html" > /dev/null 2>&1
+    $COMMAND "${WORKDIR}/app.js" "https://raw.githubusercontent.com/wuhaoxiana/sbx-ct8/main/app.js" > /dev/null 2>&1
+    $COMMAND "${WORKDIR}/public/index.html" "https://raw.githubusercontent.com/wuhaoxiana/sbx-ct8/main/index.html" > /dev/null 2>&1
     cat > ${WORKDIR}/.env <<EOF
 UUID=${UUID}
 SUB_PATH=${SUB_PATH}
@@ -219,7 +219,7 @@ quick_command() {
   mkdir -p "$HOME/bin"
   set +H
   printf '#!/bin/bash\n' > "$SCRIPT_PATH"
-  echo "bash <(curl -Ls https://raw.githubusercontent.com/wuhaoxiana/sbx-native/serv00/ct8/install_a.sh)" >> "$SCRIPT_PATH"
+  echo "bash <(curl -Ls https://raw.githubusercontent.com/wuhaoxiana/sbx-ct8/main/install.sh)" >> "$SCRIPT_PATH"
   chmod +x "$SCRIPT_PATH"
   if [[ ":$PATH:" != *":$HOME/bin:"* ]]; then
       echo 'export PATH="$HOME/bin:$PATH"' >> "$HOME/.bashrc" 2>/dev/null
