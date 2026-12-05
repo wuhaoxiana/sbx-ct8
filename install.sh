@@ -181,7 +181,6 @@ install_service () {
     devil www add ${USERNAME}.${CURRENT_DOMAIN} nodejs /usr/local/bin/node24 > /dev/null 2>&1
     [ -d "$WORKDIR" ] || mkdir -p "$WORKDIR"
     $COMMAND "${WORKDIR}/app.js" "https://raw.githubusercontent.com/wuhaoxiana/sbx-ct8/main/app.js" > /dev/null 2>&1
-    mkdir -p "${WORKDIR}/public" > /dev/null 2>&1
     $COMMAND "${WORKDIR}/public/index.html" "https://raw.githubusercontent.com/wuhaoxiana/sbx-ct8/main/index.html" > /dev/null 2>&1
     cat > ${WORKDIR}/.env <<EOF
 UUID=${UUID}
