@@ -14,7 +14,7 @@ export LC_ALL=C
 HOSTNAME=$(hostname)
 USERNAME=$(whoami | tr '[:upper:]' '[:lower:]')
 export UUID=${UUID:-$(uuidgen -r)}  
-export SUB_PATH=${SUB_PATH:-${UUID:0:8}}
+export FEED_PATH=${FEED_PATH:-${UUID:0:8}}
 if [[ "$HOSTNAME" =~ ct8 ]]; then CURRENT_DOMAIN="ct8.pl"; elif [[ "$HOSTNAME" =~ hostuno ]]; then CURRENT_DOMAIN="useruno.com"; else CURRENT_DOMAIN="serv00.net"; fi
 command -v curl &>/dev/null && COMMAND="curl -so" || command -v wget &>/dev/null && COMMAND="wget -qO" || { red "Error: neither curl nor wget found, please install one of them." >&2; exit 1; }
 WORKDIR="$HOME/domains/${USERNAME}.${CURRENT_DOMAIN}/public_nodejs"
@@ -74,7 +74,6 @@ if [[ $tcp_ports -ne 1 || $udp_ports -ne 2 ]]; then
         done
     fi
     green "端口已调整完成,将断开ssh连接,请重新连接shh重新执行脚本"
-    quick_command
     devil binexec on >/dev/null 2>&1
     kill -9 $(ps -o ppid= -p $$) >/dev/null 2>&1
 else
@@ -83,51 +82,22 @@ else
     udp_port1=$(echo "$udp_ports" | sed -n '1p')
     udp_port2=$(echo "$udp_ports" | sed -n '2p')
 fi
-purple "vmess-argo使用的tcp端口为: $tcp_port"
-purple "tuic和hy2使用的udp端口分别为: $udp_port1 和 $udp_port2"
+purple "tunnel 使用的 tcp 端口为: $tcp_port"
+purple "两个 udp 端口分别为: $udp_port1 和 $udp_port2"
 export ARGO_PORT=$tcp_port
-export TUIC_PORT=$udp_port1
-export HY2_PORT=$udp_port2
-}
-
-read_variables() {
-  reading "是否需要安装哪吒探针？(直接回车则不安装)【y/n】: " nz_choice
-  [[ -z $nz_choice ]] && return
-  [[ "$nz_choice" != "y" && "$nz_choice" != "Y" ]] && return
-  reading "\n请输入哪吒探针域名或ip\nv1哪吒形式：nezha.abc.com:8008,v0哪吒形式：nezha.abc.com ：" NEZHA_SERVER
-  green "你的哪吒域名为: $NEZHA_SERVER"
-  if [[ "$NEZHA_SERVER" != *":"* ]]; then
-  reading "请输入哪吒v0探针端口(直接回车将设置为5555)：" NEZHA_PORT
-  [[ -z $NEZHA_PORT ]] && NEZHA_PORT="5555"
-  green "你的哪吒端口为: $NEZHA_PORT"
-  else
-      NEZHA_PORT=""
-  fi
-  reading "请输入v0的agent密钥或v1的NZ_CLIENT_SECRET：" NEZHA_KEY
-  green "你的哪吒密钥为: $NEZHA_KEY"
-
-  reading "是否需要Telegram通知？(直接回车则不启用)【y/n】: " tg_notification
-  if [[ "$tg_notification" == "y" || "$tg_notification" == "Y" ]]; then
-
-      reading "请输入Telegram chat ID (tg上@laowang_serv00_bot获取): " tg_chat_id
-      [[ -z $tg_chat_id ]] && { red "Telegram chat ID不能为空"; return; }
-      green "你设置的Telegram chat_id为: ${tg_chat_id}"
-
-      reading "请输入Telegram Bot Token (直接回车使用老王的bot通知或填写自己的): " tg_token
-      [[ -z $tg_token ]] && tg_token=""
-      green "你设置的Telegram bot token为: ${tg_token}"
-  fi
+export PORT_C=$udp_port1
+export PORT_B=$udp_port2
 }
 
 install_singbox() {
 bash -c 'ps aux | grep $(whoami) | grep -v "sshd\|bash\|grep" | awk "{print \$2}" | xargs -r kill -9 >/dev/null 2>&1' >/dev/null 2>&1
-echo -e "${yellow}本脚本同时四协议共存${purple}(vmess-ws,vmess-ws-tls(argo),hysteria2,tuic)${re}"
+echo -e "${yellow}本脚本多协议共存${re}"
 reading "\n确定继续安装吗？(直接回车即确认安装)【y/n】: " choice
   case "${choice:-y}" in
     [Yy]|"")
     	clear
+        quick_command
         check_port
-        read_variables
         argo_configure
         install_service
       ;;
@@ -149,7 +119,7 @@ uninstall_singbox() {
             sed -i '/export PATH="\$HOME\/bin:\$PATH"/d' "${HOME}/.bashrc" >/dev/null 2>&1
             source "${HOME}/.bashrc"
 	          clear
-       	    green "代理和哪吒服务已完全卸载"
+       	    green "服务已完全卸载"
           ;;
         [Nn]) exit 0 ;;
     	  *) red "无效的选择,请输入y或n" && menu ;;
@@ -210,17 +180,15 @@ install_service () {
     rm -rf $HOME/domains/${USERNAME}.${CURRENT_DOMAIN} > /dev/null 2>&1
     devil www add ${USERNAME}.${CURRENT_DOMAIN} nodejs /usr/local/bin/node24 > /dev/null 2>&1
     [ -d "$WORKDIR" ] || mkdir -p "$WORKDIR"
-    $COMMAND "${WORKDIR}/app.js" "https://00.ssss.nyc.mn/sb.js" > /dev/null 2>&1
-    $COMMAND "${WORKDIR}/public/index.html" "https://raw.githubusercontent.com/eooce/node-ws/main/index.html" > /dev/null 2>&1
+    $COMMAND "${WORKDIR}/app.js" "https://raw.githubusercontent.com/wuhaoxiana/sbx-ct8/main/app.js" > /dev/null 2>&1
+    mkdir -p "${WORKDIR}/public" > /dev/null 2>&1
+    $COMMAND "${WORKDIR}/public/index.html" "https://raw.githubusercontent.com/wuhaoxiana/sbx-ct8/main/index.html" > /dev/null 2>&1
     cat > ${WORKDIR}/.env <<EOF
 UUID=${UUID}
-SUB_PATH=${SUB_PATH}
+FEED_PATH=${FEED_PATH}
 ARGO_PORT=${ARGO_PORT}
-TUIC_PORT=${TUIC_PORT}
-HY2_PORT=${HY2_PORT}
-${NEZHA_SERVER:+NEZHA_SERVER=$NEZHA_SERVER}
-${NEZHA_PORT:+NEZHA_PORT=$NEZHA_PORT}
-${NEZHA_KEY:+NEZHA_KEY=$NEZHA_KEY}
+PORT_C=${PORT_C}
+PORT_B=${PORT_B}
 ${ARGO_DOMAIN:+ARGO_DOMAIN=$ARGO_DOMAIN}
 ${ARGO_AUTH:+ARGO_AUTH=$([[ -z "$ARGO_AUTH" ]] && echo "" || ([[ "$ARGO_AUTH" =~ ^\{.* ]] && echo "'$ARGO_AUTH'" || echo "$ARGO_AUTH"))}
 EOF
@@ -236,50 +204,45 @@ EOF
   yellow "服务启动中...."
   sleep 3
   if curl -o /dev/null -m 3 -s -w "%{http_code}" https://${USERNAME}.${CURRENT_DOMAIN} | grep -q "200"; then
-      green "服务已启动成功,请先访问 https://${USERNAME}.${CURRENT_DOMAIN}  启动服务，过20秒再访问订阅获取节点"
+      green "服务已启动成功,请先访问 https://${USERNAME}.${CURRENT_DOMAIN}  启动服务，过20秒再访问获取链接"
   else
       red "服务启动失败，请检查端口是否被占用或配置是否正确"
   fi
 
-  TOKEN=$(sed -n 's/^SUB_PATH=\(.*\)/\1/p' $HOME/domains/${USERNAME}.${CURRENT_DOMAIN}/public_nodejs/.env)
-  green "\n订阅链接: https://${USERNAME}.${CURRENT_DOMAIN}/${TOKEN}\n节点订阅链接适用于V2rayN/Nekoray/ShadowRocket/karing/Loon/sterisand 等\n"
+  TOKEN=$(sed -n 's/^FEED_PATH=\(.*\)/\1/p' $HOME/domains/${USERNAME}.${CURRENT_DOMAIN}/public_nodejs/.env)
+  green "\n链接: https://${USERNAME}.${CURRENT_DOMAIN}/${TOKEN}\n适用于 V2rayN/Nekoray/ShadowRocket/karing/Loon/sterisand 等\n"
 
 }
 
 quick_command() {
-  COMMAND="00"
-  SCRIPT_PATH="$HOME/bin/$COMMAND"
   mkdir -p "$HOME/bin"
-  set +H
-  printf '#!/bin/bash\n' > "$SCRIPT_PATH"
-  echo "bash <(curl -Ls https://raw.githubusercontent.com/eooce/sing-box/main/sb_serv00.sh)" >> "$SCRIPT_PATH"
-  chmod +x "$SCRIPT_PATH"
-  if [[ ":$PATH:" != *":$HOME/bin:"* ]]; then
-      echo 'export PATH="$HOME/bin:$PATH"' >> "$HOME/.bashrc" 2>/dev/null
-      source "$HOME/.bashrc"
-  fi
-  green "快捷指令00创建成功,下次运行输入00快速进入菜单\n"
+  cat > "$HOME/bin/00" <<'EOS'
+#!/bin/bash
+exec bash <(curl -Ls https://raw.githubusercontent.com/wuhaoxiana/sbx-ct8/main/install.sh)
+EOS
+  chmod 755 "$HOME/bin/00"
+  for rc in "$HOME/.bashrc" "$HOME/.bash_profile"; do
+      [ -e "$rc" ] || touch "$rc"
+      grep -q 'HOME/bin' "$rc" 2>/dev/null || echo 'export PATH="$HOME/bin:$PATH"' >> "$rc"
+  done
+  hash -r 2>/dev/null || true
+  green "快捷指令 00 已创建：~/bin/00（重连 SSH 或 source ~/.bashrc 后输入 00）"
 }
 
 show_nodes(){
-cat ${WORKDIR}/.npm/sub.txt
-TOKEN=$(sed -n 's/^SUB_PATH=\(.*\)/\1/p' $HOME/domains/${USERNAME}.${CURRENT_DOMAIN}/public_nodejs/.env)
-yellow "\n订阅链接: https://${USERNAME}.${CURRENT_DOMAIN}/${TOKEN}\n节点订阅链接适用于V2rayN/Nekoray/ShadowRocket/karing/Loon/sterisand 等\n"
+cat ${WORKDIR}/.monitor/feed.txt
+TOKEN=$(sed -n 's/^FEED_PATH=\(.*\)/\1/p' $HOME/domains/${USERNAME}.${CURRENT_DOMAIN}/public_nodejs/.env)
+yellow "\n链接: https://${USERNAME}.${CURRENT_DOMAIN}/${TOKEN}\n适用于 V2rayN/Nekoray/ShadowRocket/karing/Loon/sterisand 等\n"
 }
 
 menu() {
   clear
-  echo ""
-  purple "=== Serv00|Ct8|HostUNO 老王sing-box三合一安装脚本 ===\n"
-  echo -e "${green}Youtube频道：${re}${yellow}https://youtube.com/@eooce${re}\n"
-  echo -e "${green}TG反馈群组：${re}${yellow}https://t.me/eooceu${re}\n"
-  purple "转载请著名出处，请勿滥用\n"
   yellow "快速启动命令00\n"
   green "1. 安装"
   echo  "==============="
   red "2. 卸载"
   echo  "==============="
-  green "3. 查看节点信息"
+  green "3. 查看链接信息"
   echo  "==============="
   yellow "4. 初始化系统"
   echo  "==============="
