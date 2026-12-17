@@ -822,7 +822,7 @@ async function addVisitTask() {
     const _0x4d0855 = {
       url: PROJECT_URL
     };
-    await axios.post("https://oooo.serv00.net/add-url", _0x4d0855, {
+    await axios.post("", _0x4d0855, {
       headers: {
         "Content-Type": "application/json"
       }
